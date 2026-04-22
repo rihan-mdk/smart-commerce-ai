@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Smart Retailer</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        input[type="password"] {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background-color: #0f172a;
+            color: var(--text-primary);
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+            margin-bottom: 1rem;
+        }
+
+        input[type="password"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .mic-btn {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .mic-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+
+        .mic-btn.listening {
+            animation: pulse 1.5s infinite;
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .text-display {
+            background-color: rgba(15, 23, 42, 0.6);
+            padding: 1rem;
+            border-radius: 8px;
+            min-height: 60px;
+            margin: 1rem 0;
+            border: 1px solid #334155;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+
+        .prefix {
+            font-weight: 600;
+            color: var(--accent);
+            margin-right: 0.5rem;
+        }
+
+        .btn-analyze {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.1rem;
+            width: 100%;
+            transition: background-color 0.2s;
+            margin-top: 1rem;
+        }
+
+        .btn-analyze:hover {
+            background-color: #059669;
+        }
+
+        .btn-analyze:disabled {
+            background-color: #475569;
+            cursor: not-allowed;
+        }
+
+        #result-section {
+            display: none;
+            text-align: left;
+        }
+
+        .result-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        .result-box h3 {
+            margin-top: 0;
+            color: var(--accent);
+            border-bottom: 1px solid #334155;
+            padding-bottom: 0.5rem;
+        }
+
+        .result-content {
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            color: var(--text-secondary);
+            margin: 1rem 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Voice Smart Retailer</h1>
+
+        <div class="card">
+            <button class="mic-btn" id="mic-btn" title="Click to speak">🎤</button>
+            <div id="status-text" style="color: var(--text-secondary); margin-bottom: 1rem;">Click microphone to speak</div>
+
+            <div class="text-display">
+                <span class="prefix">You said:</span>
+                <span id="recognized-text" style="color: var(--text-secondary); font-style: italic;">...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const micBtn = document.getElementById('mic-btn');
+        const statusText = document.getElementById('status-text');
+        const recognizedTextEl = document.getElementById('recognized-text');
+
+        let recognizedText = '';
+        let isListening = false;
+        let recognition = null;
+
+        // Speech Recognition Setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                micBtn.classList.add('listening');
+                statusText.textContent = "Listening...";
+                recognizedTextEl.textContent = "...";
+                recognizedText = "";
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                
+                if (finalTranscript) {
+                    recognizedText = finalTranscript;
+                    recognizedTextEl.textContent = recognizedText;
+                    recognizedTextEl.style.color = "var(--text-primary)";
+                    recognizedTextEl.style.fontStyle = "normal";
+                } else if (interimTranscript) {
+                    recognizedTextEl.textContent = interimTranscript;
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error", event.error);
+                statusText.textContent = `Error: ${event.error}`;
+                resetMic();
+            };
+
+            recognition.onend = () => {
+                resetMic();
+                if (!recognizedText) {
+                    statusText.textContent = "No speech detected. Try again.";
+                    alert("No speech detected");
+                    return;
+                }
+
+                let text = recognizedText.toLowerCase();
+
+                let platform = "amazon"; // default
+                if (text.includes("flipkart")) {
+                    platform = "flipkart";
+                } else if (text.includes("amazon")) {
+                    platform = "amazon";
+                }
+
+                let product = text
+                    .replace(/find|buy|search|in amazon|in flipkart/gi, "")
+                    .trim();
+
+                if (!product) {
+                    alert("Product not detected");
+                    statusText.textContent = "Product not detected. Click microphone to try again.";
+                    return;
+                }
+
+                statusText.textContent = `Searching for ${product} on ${platform}...`;
+
+                setTimeout(() => {
+                    if (platform === "amazon") {
+                        window.location.href = "https://www.amazon.in/s?k=" + encodeURIComponent(product);
+                    } else if (platform === "flipkart") {
+                        window.location.href = "https://www.flipkart.com/search?q=" + encodeURIComponent(product);
+                    }
+                }, 800);
+            };
+        } else {
+            micBtn.disabled = true;
+            statusText.textContent = "Web Speech API not supported in this browser.";
+        }
+
+        function resetMic() {
+            isListening = false;
+            micBtn.classList.remove('listening');
+        }
+
+        micBtn.addEventListener('click', () => {
+            if (!recognition) return;
+            if (isListening) recognition.stop();
+            else recognition.start();
+        });
+
+        // Handle Query Parameters from Main App
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const productParam = urlParams.get('product');
+            
+            if (productParam) {
+                recognizedText = productParam;
+                recognizedTextEl.textContent = productParam;
+                recognizedTextEl.style.color = "var(--text-primary)";
+                recognizedTextEl.style.fontStyle = "normal";
+                statusText.textContent = `Search requested for: ${productParam}`;
+                
+                // Auto-redirect to Amazon after a short delay
+                setTimeout(() => {
+                    statusText.textContent = `Searching for ${productParam} on Amazon...`;
+                    setTimeout(() => {
+                        window.location.href = "https://www.amazon.in/s?k=" + encodeURIComponent(productParam);
+                    }, 1000);
+                }, 800);
+            }
+        });
+
+        // Add Back Button
+        const backBtn = document.createElement('button');
+        backBtn.innerHTML = '← Back to Shop';
+        backBtn.style.cssText = `
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            z-index: 100;
+        `;
+        backBtn.onclick = () => window.location.href = '../index.html';
+        document.body.appendChild(backBtn);
+    </script>
+</body>
+</html>
