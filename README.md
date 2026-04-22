@@ -74,4 +74,4 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ---
 
-Built with ❤️ by [rihan-mdk](https://github.com/rihan-mdk)
+Built with ❤️ by [rihan-mdk](https://github.com/rihan-mdk) and [rajeshgowda116](https://github.com/rajeshgowda116)
